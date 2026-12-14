@@ -1,3 +1,4 @@
 [core]
-    remote = onedrive
-['remote "onedrive"']
+    remote = shared-onedrive
+
+['remote "shared-onedrive"']
