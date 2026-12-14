@@ -82,6 +82,23 @@ Değerlendirme sonucu `reports/cnn/metrics.json` ve `reports/cnn/evaluation_repo
 
 CNN ham veri seti DVC ile `data_classification/raw.dvc` üzerinden izlenir. `data_classification/split` klasörü, `src/prepare_dataset.py` ile yeniden üretildiği için Git'e alınmaz. Docker dataset'i image içine kopyalamaz; `docker-compose.yml` üzerinden salt-okunur volume olarak bağlar.
 
+DVC remote URL'si ve kimlik bilgileri güvenlik nedeniyle Git'e yazılmaz. Remote URL'sini aldıktan sonra yerel olarak şu komutlarla tanımlayın:
+
+```powershell
+poetry run dvc remote add --local -d onedrive <DVC_REMOTE_URL>
+poetry run dvc pull data_classification/raw.dvc
+```
+
+Ardından veri splitlerini oluşturup doğrulayın:
+
+```powershell
+poetry run python src/prepare_dataset.py `
+  --input data_classification/raw/TrashType_Image_Dataset `
+  --output data_classification/split
+poetry run dvc status
+poetry run pytest -q
+```
+
 ## Eski YOLOv8 çıktıları
 
 CNN dönüşümü aktif eğitim ve değerlendirme akışından YOLOv8 bağımlılığını kaldırır. Eski YOLO veri seti ve deney çıktıları geri dönüş amacıyla workspace'te tutulabilir; yeni CNN kodu bunlara başvurmaz.
@@ -90,5 +107,6 @@ CNN dönüşümü aktif eğitim ve değerlendirme akışından YOLOv8 bağımlı
 
 - Seher Uğurlu
 - Damla Su Özbek
+- Merve Maguz
 
 **Ders:** MLOps
