@@ -82,12 +82,14 @@ Değerlendirme sonucu `reports/cnn/metrics.json` ve `reports/cnn/evaluation_repo
 
 CNN ham veri seti DVC ile `data_classification/raw.dvc` üzerinden izlenir. `data_classification/split` klasörü, `src/prepare_dataset.py` ile yeniden üretildiği için Git'e alınmaz. Docker dataset'i image içine kopyalamaz; `docker-compose.yml` üzerinden salt-okunur volume olarak bağlar.
 
-DVC remote URL'si ve kimlik bilgileri güvenlik nedeniyle Git'e yazılmaz. Remote URL'sini aldıktan sonra yerel olarak şu komutlarla tanımlayın:
+DVC remote'un ortak adı Git'e yazılır; kişisel OneDrive yolu ise her bilgisayarda yerel olarak tanımlanır. Ortak `ZeroWaste-DVC-Remote` klasörünü OneDrive'da ekip üyeleriyle paylaşın ve kendi bilgisayarınızdaki yolu kullanın:
 
 ```powershell
-poetry run dvc remote add --local -d onedrive <DVC_REMOTE_URL>
+poetry run dvc remote modify --local shared-onedrive url "C:\Users\<kullanici>\OneDrive\ZeroWaste-DVC-Remote"
 poetry run dvc pull data_classification/raw.dvc
 ```
+
+Her ekip üyesi kendi OneDrive kullanıcı klasörünü yazmalıdır; bu kişisel yol Git'e gönderilmez.
 
 Ardından veri splitlerini oluşturup doğrulayın:
 
