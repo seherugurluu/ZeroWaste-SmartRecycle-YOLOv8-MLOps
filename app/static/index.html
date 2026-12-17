@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ZeroWaste SmartRecycle</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 15% 10%, #164e3c, transparent 35%), #071412; color: #ecfdf5; }
+    main { width: min(960px, 92vw); margin: 0 auto; padding: 64px 0; }
+    .eyebrow { color: #6ee7b7; letter-spacing: .14em; text-transform: uppercase; font-size: .78rem; font-weight: 800; }
+    h1 { font-size: clamp(2.4rem, 6vw, 4.8rem); line-height: .98; margin: 14px 0; max-width: 700px; }
+    .intro { color: #a7c4b9; font-size: 1.1rem; max-width: 620px; }
+    .panel { margin-top: 38px; padding: 28px; border: 1px solid #28614e; border-radius: 24px; background: rgba(10, 35, 29, .82); box-shadow: 0 24px 80px rgba(0,0,0,.25); }
+    .dropzone { display: grid; place-items: center; min-height: 220px; padding: 30px; border: 2px dashed #4c9b7e; border-radius: 18px; text-align: center; cursor: pointer; transition: .2s; }
+    .dropzone:hover, .dropzone.dragging { background: #123d31; border-color: #6ee7b7; }
+    input { display: none; }
+    button { margin-top: 20px; border: 0; border-radius: 12px; padding: 13px 20px; background: #6ee7b7; color: #062219; font-weight: 800; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: wait; }
+    #preview { display: none; max-height: 180px; max-width: 100%; border-radius: 12px; margin: 0 auto 16px; }
+    #result { margin-top: 24px; display: none; }
+    .answer { font-size: 2rem; font-weight: 800; color: #6ee7b7; }
+    .confidence { color: #c8ded5; }
+    .guidance { display: flex; gap: 14px; align-items: center; margin-top: 20px; padding: 16px; border-radius: 14px; background: #123d31; }
+    .bin { width: 18px; height: 42px; border-radius: 4px 4px 7px 7px; flex: 0 0 auto; box-shadow: inset 0 4px rgba(255,255,255,.25); }
+    .guidance strong { display: block; margin-bottom: 4px; } .guidance small { color: #b7d1c6; }
+    .secondary { margin-left: 8px; background: transparent; color: #b7d1c6; border: 1px solid #4c9b7e; }
+    .bars { display: grid; gap: 10px; margin-top: 18px; }
+    .row { display: grid; grid-template-columns: 110px 1fr 60px; gap: 10px; align-items: center; font-size: .9rem; }
+    .bar { height: 8px; border-radius: 8px; background: #1e4a3c; overflow: hidden; } .bar i { display:block; height:100%; background:#6ee7b7; }
+    #error { color: #fda4af; margin-top: 16px; }
+  </style>
+</head>
+<body><main>
+  <div class="eyebrow">AI destekli geri dönüşüm</div>
+  <h1>Atığını doğru sınıfa ayır.</h1>
+  <p class="intro">Bir fotoğraf yükle; modelimiz atık türünü tahmin etsin ve geri dönüşüm kararını kolaylaştırsın.</p>
+  <section class="panel">
+    <label class="dropzone" id="dropzone" for="file"><img id="preview" alt="Seçilen görsel" /><span id="hint">Görseli buraya bırak veya seçmek için tıkla<br><small>JPG, PNG — en fazla 10 MB</small></span></label>
+    <input id="file" type="file" accept="image/*" />
+    <button id="submit" disabled>Tahmin et</button>
+    <div id="error"></div>
+    <div id="result"><div class="eyebrow">Tahmin</div><div class="answer" id="answer"></div><div class="confidence" id="confidence"></div><div class="guidance"><span class="bin" id="bin"></span><div><strong id="bin-title"></strong><small id="guidance-text"></small></div></div><div class="bars" id="bars"></div><button class="secondary" id="another">Başka fotoğraf yükle</button></div>
+  </section>
+</main>
+<script>
+const fileInput = document.querySelector('#file'), dropzone = document.querySelector('#dropzone'), preview = document.querySelector('#preview'), hint = document.querySelector('#hint'), submit = document.querySelector('#submit'), error = document.querySelector('#error'), result = document.querySelector('#result'), another = document.querySelector('#another');
+function selectFile(file) { if (!file) return; const dt = new DataTransfer(); dt.items.add(file); fileInput.files = dt.files; preview.src = URL.createObjectURL(file); preview.style.display = 'block'; hint.style.display = 'none'; submit.disabled = false; error.textContent = ''; result.style.display = 'none'; }
+function resetUpload() { fileInput.value = ''; preview.removeAttribute('src'); preview.style.display = 'none'; hint.style.display = 'block'; submit.disabled = true; result.style.display = 'none'; error.textContent = ''; }
+fileInput.addEventListener('change', e => selectFile(e.target.files[0]));
+['dragenter','dragover'].forEach(e => dropzone.addEventListener(e, ev => { ev.preventDefault(); dropzone.classList.add('dragging'); }));
+['dragleave','drop'].forEach(e => dropzone.addEventListener(e, ev => { ev.preventDefault(); dropzone.classList.remove('dragging'); }));
+dropzone.addEventListener('drop', e => selectFile(e.dataTransfer.files[0]));
+submit.addEventListener('click', async () => { submit.disabled = true; submit.textContent = 'Analiz ediliyor...'; error.textContent = ''; const form = new FormData(); form.append('file', fileInput.files[0]); try { const res = await fetch('/api/predict', { method: 'POST', body: form }); const data = await res.json(); if (!res.ok) throw new Error(data.detail || 'Tahmin başarısız.'); document.querySelector('#answer').textContent = data.prediction.class_name; document.querySelector('#confidence').textContent = `%${data.prediction.confidence} güven skoru`; document.querySelector('#bin').style.background = data.disposal.bin_hex; document.querySelector('#bin-title').textContent = `${data.disposal.bin_color} kutuya atın`; document.querySelector('#guidance-text').textContent = data.disposal.message; document.querySelector('#bars').innerHTML = data.top_predictions.map(p => `<div class="row"><span>${p.class_name}</span><div class="bar"><i style="width:${p.confidence}%"></i></div><b>%${p.confidence}</b></div>`).join(''); result.style.display = 'block'; } catch (e) { error.textContent = e.message; } finally { submit.disabled = false; submit.textContent = 'Tahmin et'; } });
+another.addEventListener('click', resetUpload);
+</script></body></html>

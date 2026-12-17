@@ -226,4 +226,6 @@ __marimo__/
 !/data_classification/raw.dvc
 new_dataset.zip
 models/cnn/
+!models/cnn/
+!models/cnn/best_model.pth
 GARBAGE CLASSIFICATION/

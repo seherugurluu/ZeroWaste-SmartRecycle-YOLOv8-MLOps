@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -24,8 +26,8 @@ jobs:
 
       - name: Run Ruff checks
         run: |
-          ruff check src tests
-          ruff format --check src tests
+          ruff check app src tests
+          ruff format --check app src tests
 
       - name: Run tests
         run: pytest -q
@@ -37,12 +39,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Validate Docker Compose configuration
         run: docker compose config -q
 
-      - name: Build CNN validation image
-        run: docker build --tag zerowaste-cnn-dataset-validator:ci .
+      - name: Build SmartRecycle API image
+        run: docker build --tag zerowaste-smartrecycle-api:ci .
+
+      - name: Smoke test API container
+        shell: bash
+        run: |
+          docker run --detach --rm --name smartrecycle-api-ci --publish 8000:8000 zerowaste-smartrecycle-api:ci
+          trap 'docker stop smartrecycle-api-ci' EXIT
+          for attempt in {1..30}; do
+            if docker exec smartrecycle-api-ci python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs smartrecycle-api-ci
+          exit 1
 
       - name: Validate CNN Compose services
         run: docker compose config -q

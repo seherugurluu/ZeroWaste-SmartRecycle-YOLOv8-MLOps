@@ -11,8 +11,14 @@ data/
 data_classification/
 GARBAGE CLASSIFICATION/
 models/
+!models/
+!models/cnn/
+!models/cnn/best_model.pth
 
 *.pt
+*.zip
 *.pyc
 *.pyo
 .env
+colab_results/
+runs/

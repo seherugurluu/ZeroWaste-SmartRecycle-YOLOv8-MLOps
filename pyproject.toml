@@ -4,9 +4,13 @@ version = "0.1.0"
 description = "ResNet50-based smart waste classification and recycling management system"
 authors = ["Seher Ugurlu", "Damla Su Ozbek"]
 readme = "README.md"
+package-mode = false
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.13"
+fastapi = "^0.115.0"
+uvicorn = {version = "^0.30.0", extras = ["standard"]}
+python-multipart = "^0.0.9"
 torch = "^2.5.0"
 torchvision = "^0.20.0"
 Pillow = "^10.4.0"

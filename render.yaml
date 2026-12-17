@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: zerowaste-smartrecycle
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: MODEL_PATH
+        value: /app/models/cnn/best_model.pth
