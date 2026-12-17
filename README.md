@@ -1,8 +1,8 @@
 # ZeroWaste SmartRecycle CNN MLOps
 
-Altı sınıflı atık görüntüsü sınıflandırma sistemi. Proje, hazır ImageNet ağırlıklarıyla başlatılan ResNet50 CNN modelini atık veri setine göre fine-tune eder ve MLOps uygulamalarını korur.
+An image classification system for six types of waste. The project fine-tunes a ResNet50 CNN initialized with ImageNet weights and provides a reproducible MLOps workflow with a FastAPI web interface.
 
-## Sınıflar
+## Classes
 
 - Cardboard
 - Glass
@@ -11,9 +11,9 @@ Altı sınıflı atık görüntüsü sınıflandırma sistemi. Proje, hazır Ima
 - Plastic
 - Trash
 
-## Veri seti
+## Dataset
 
-Kullanılan veri seti, 2.527 görselden oluşan klasör tabanlı `TrashType_Image_Dataset` veri setidir. Ham veri `data_classification/raw/TrashType_Image_Dataset` altında, eğitim için oluşturulan splitler ise şu yapıda tutulur:
+The project uses the folder-based `TrashType_Image_Dataset` dataset containing 2,527 images. Raw data is stored under `data_classification/raw/TrashType_Image_Dataset`, while the generated training splits use this structure:
 
 ```text
 data_classification/split/
@@ -22,7 +22,7 @@ data_classification/split/
 └── test/<class_name>/
 ```
 
-Ham veri setini çıkardıktan sonra splitleri oluşturun:
+After obtaining the raw dataset, create the splits:
 
 ```powershell
 poetry run python src/prepare_dataset.py `
@@ -30,152 +30,144 @@ poetry run python src/prepare_dataset.py `
   --output data_classification/split
 ```
 
-Veri setini doğrulama:
+Validate the dataset:
 
 ```powershell
 poetry run python src/validate_dataset.py
 poetry run pytest -q
 ```
 
-## Kurulum
+## Installation
 
 ```powershell
 poetry install
 ```
 
-CUDA kullanılabilir durumdaysa config içindeki `device: cuda` ayarı GPU kullanır; GPU yoksa eğitim otomatik olarak CPU'ya düşer.
+If CUDA is available, setting `device: cuda` in the configuration enables GPU training. Otherwise, the training pipeline automatically falls back to CPU.
 
-## Eğitim
+## Training
 
-`configs/train.yaml` içindeki ayarlarla ResNet50 transfer learning eğitimi başlatılır:
+Start ResNet50 transfer learning with the settings in `configs/train.yaml`:
 
 ```powershell
 poetry run python src/train.py --config configs/train.yaml
 ```
 
-En iyi model şu konuma kaydedilir:
+The best model is saved to:
 
 ```text
 models/cnn/best_model.pth
 ```
 
-Veri setindeki `trash` sınıfı diğer sınıflardan daha az örneğe sahip olduğu için eğitimde weighted sampler ve görüntü artırma kullanılır.
+Because the `trash` class contains fewer examples than the other classes, training uses a weighted sampler and image augmentation.
 
-## Değerlendirme
+## Evaluation
 
 ```powershell
 poetry run python src/evaluate.py --config configs/train.yaml
 ```
 
-Değerlendirme sonucu `reports/cnn/metrics.json` ve `reports/cnn/evaluation_report.md` içine yazılır. Raporda accuracy, macro F1, sınıf bazlı precision/recall/F1 ve confusion matrix bulunur. Nesne tespiti için kullanılan mAP metriği bu CNN sınıflandırma akışında kullanılmaz.
+The evaluation outputs are written to `reports/cnn/metrics.json` and `reports/cnn/evaluation_report.md`. The report includes accuracy, macro F1, per-class precision/recall/F1, and a confusion matrix. The mAP metric used for object detection is not used in this CNN classification pipeline.
 
 ## MLOps
 
-- Veri doğrulama: `src/validate_dataset.py`
-- Deterministik veri bölme: `src/prepare_dataset.py`
-- Model eğitimi: `src/train.py`
-- Model değerlendirme: `src/evaluate.py`
-- Otomatik testler: `tests/`
-- Veri sürümleme: DVC yapılandırması
+- Dataset validation: `src/validate_dataset.py`
+- Deterministic dataset splitting: `src/prepare_dataset.py`
+- Model training: `src/train.py`
+- Model evaluation: `src/evaluate.py`
+- Automated tests: `tests/`
+- Dataset versioning: DVC
 - CI/CD: `.github/workflows/`
-- Docker doğrulama: `docker-compose.yml`
+- Containerization: `Dockerfile` and `docker-compose.yml`
 
-CNN ham veri seti DVC ile `data_classification/raw.dvc` üzerinden izlenir. `data_classification/split` klasörü, `src/prepare_dataset.py` ile yeniden üretildiği için Git'e alınmaz. Docker dataset'i image içine kopyalamaz; `docker-compose.yml` üzerinden salt-okunur volume olarak bağlar.
+The CNN raw dataset is tracked with DVC through `data_classification/raw.dvc`. The generated `data_classification/split` directory is intentionally not committed because it can be recreated with `src/prepare_dataset.py`.
 
-DVC remote'un ortak adı Git'e yazılır; kişisel OneDrive yolu ise her bilgisayarda yerel olarak tanımlanır. Ortak `ZeroWaste-DVC-Remote` klasörünü OneDrive'da ekip üyeleriyle paylaşın ve kendi bilgisayarınızdaki yolu kullanın:
+The shared DVC remote name is committed to Git, while the personal OneDrive path is configured locally on each machine:
 
 ```powershell
-poetry run dvc remote modify --local shared-onedrive url "C:\Users\<kullanici>\OneDrive\ZeroWaste-DVC-Remote"
+poetry run dvc remote modify --local shared-onedrive url "C:\Users\<username>\OneDrive\ZeroWaste-DVC-Remote"
 poetry run dvc pull data_classification/raw.dvc
 ```
 
-Her ekip üyesi kendi OneDrive kullanıcı klasörünü yazmalıdır; bu kişisel yol Git'e gönderilmez.
+Each team member must configure their own local OneDrive path; this personal path is not committed to Git.
 
-Ardından veri splitlerini oluşturup doğrulayın:
+## Model architecture
 
-```powershell
-poetry run python src/prepare_dataset.py `
-  --input data_classification/raw/TrashType_Image_Dataset `
-  --output data_classification/split
-poetry run dvc status
-poetry run pytest -q
-```
+The active training, evaluation, and FastAPI inference pipelines use the ResNet50 CNN. The production model is `models/cnn/best_model.pth`; the active project has no YOLOv8 dependency.
 
-## Model mimarisi
+The previous YOLOv8 models and reports are preserved for reference in the [`archive/yolov8-legacy`](https://github.com/seherugurluu/ZeroWaste-SmartRecycle-YOLOv8-MLOps/tree/archive/yolov8-legacy) branch.
 
-Aktif eğitim, değerlendirme ve FastAPI tahmin akışı ResNet50 CNN modelini kullanır. Üretim modeli `models/cnn/best_model.pth` dosyasıdır; aktif projede YOLOv8 bağımlılığı bulunmaz.
+## Team
 
-Eski YOLOv8 modelleri ve raporları geriye dönük inceleme için [`archive/yolov8-legacy`](https://github.com/seherugurluu/ZeroWaste-SmartRecycle-YOLOv8-MLOps/tree/archive/yolov8-legacy) branch'inde korunur.
-
-## Takım
-
-- Seher Uğurlu
-- Damla Su Özbek
+- Seher Ugurlu
+- Damla Su Ozbek
 - Merve Maguz
 
-**Ders:** MLOps
+**Course:** MLOps
 
-## FastAPI arayüzü
+## FastAPI web interface
 
-Eğitilmiş CNN modeliyle görsel yükleyip atık sınıfı tahmini almak için:
+Run the web interface backed by the trained CNN model:
 
 ```powershell
 poetry install
 poetry run uvicorn app.main:app --reload
 ```
 
-Arayüz `http://127.0.0.1:8000` adresinde açılır. API uçları:
+Open `http://127.0.0.1:8000` in a browser. Available API endpoints:
 
-- `GET /api/health` — model ve çalışma cihazı durumu
-- `GET /api/metrics` — son değerlendirme metrikleri
-- `POST /api/predict` — `file` alanında görsel yükleyerek top-3 tahmin ve kutu yönlendirmesi
+- `GET /api/health` — model and runtime status
+- `GET /api/metrics` — latest evaluation metrics
+- `POST /api/predict` — top-3 predictions and recycling-bin guidance for an uploaded image
 
-Sonuç ekranında atığın önerilen kutu rengi gösterilir ve **Başka fotoğraf yükle** butonuyla yeni görsel seçilebilir. Kutu renkleri yerel belediye uygulamalarına göre değişebileceğinden, uygulamadaki renk önerisini bulunduğunuz yerdeki kutu etiketleriyle karşılaştırın.
+The result screen shows the recommended recycling-bin color and includes an **Upload another photo** button. Bin colors may vary by local municipality, so verify the recommendation against the labels in your local recycling area.
 
-Model yolu varsayılan olarak `models/cnn/best_model.pth` konumudur. Farklı model için:
+The default model path is `models/cnn/best_model.pth`. To use a different model:
 
 ```powershell
 $env:MODEL_PATH = "C:\path\model.pth"
 ```
 
-### Model dosyasını GitHub'a ekleme
+### Adding the model to GitHub
 
-CNN model dosyası büyük olduğu için Git LFS ile izlenir. Git LFS kurulu bir makinede, ilk GitHub push'undan önce:
+The CNN model is tracked with Git LFS because of its file size. On a machine with Git LFS installed:
 
 ```powershell
 git lfs install
 git add .gitattributes .gitignore models/cnn/best_model.pth
 git commit -m "Track CNN model with Git LFS"
-git push origin cnn-classification
+git push origin main
 ```
 
-Model GitHub'a gönderilmeden Render/Docker build'i çalışmaz; çünkü image modeli `models/cnn/best_model.pth` yolundan kopyalar.
+The model must be available in GitHub before building the Render or Docker image because the image copies it from `models/cnn/best_model.pth`.
 
-VS Code ile proje klasörü açıldığında API’yi otomatik başlatan görev `.vscode/tasks.json` içinde tanımlıdır. VS Code ilk kullanımda otomatik görev izni isterse **Allow and Run** seçilmelidir. Bu görev çalışırken `http://127.0.0.1:8000` adresi kullanılabilir.
+When the project folder is opened in VS Code, `.vscode/tasks.json` can start the API automatically. If VS Code asks for permission to run automatic tasks, choose **Allow and Run**.
 
-## Docker ile çalıştırma
+## Docker
 
-Başka bilgisayarda Python ve Poetry kurmadan çalıştırmak için yalnızca Docker Desktop gerekir:
+Docker Desktop is enough to run the project without installing Python or Poetry:
 
 ```powershell
 docker compose up --build api
 ```
 
-Arayüz `http://127.0.0.1:8000` adresinde açılır. Image; FastAPI uygulamasını, CNN modelini ve gerekli runtime bağımlılıklarını içerir.
+Open `http://127.0.0.1:8000` in a browser. The image includes the FastAPI application, the CNN model, and the CPU-only runtime dependencies.
 
-Servisi durdurmak için:
+Stop the service:
 
 ```powershell
 docker compose down
 ```
 
-## Render ile kalıcı yayınlama
+## Render deployment
 
-Projede bulunan `render.yaml` dosyası, GitHub reposundan Docker tabanlı web servisi oluşturmak için hazırlanmıştır:
+The `render.yaml` file defines a Docker-based web service for deployment from GitHub:
 
-1. Projeyi GitHub’a push edin.
-2. Render panelinde GitHub hesabını bağlayıp **New Blueprint** seçin.
-3. Bu repoyu seçin ve `render.yaml` yapılandırmasını onaylayın.
-4. Deploy tamamlanınca Render’ın verdiği `https://...onrender.com` adresini hocanızla paylaşın.
+1. Push the project to GitHub.
+2. In the Render dashboard, connect the GitHub account that owns the repository and select **New → Blueprint**.
+3. Select this repository and the `main` branch.
+4. Confirm the root Blueprint path as `render.yaml`.
+5. Deploy the Blueprint.
+6. Share the generated `https://...onrender.com` URL with users.
 
-Render servisi Docker image’ını oluşturur, FastAPI’yi `PORT` değişkeniyle başlatır ve `/api/health` endpoint’iyle sağlık kontrolü yapar. Model image içine dahil edildiği için hocanın bilgisayarında Python, Poetry veya Docker kurulması gerekmez.
+Render builds the Docker image, starts FastAPI using the assigned `PORT`, and checks readiness through `/api/health`. Since the model is included in the image, users do not need Python, Poetry, or Docker installed on their computers.
