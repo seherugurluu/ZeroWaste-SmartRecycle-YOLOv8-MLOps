@@ -1,6 +1,7 @@
 services:
   - type: web
     name: zerowaste-smartrecycle
+    plan: free
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
