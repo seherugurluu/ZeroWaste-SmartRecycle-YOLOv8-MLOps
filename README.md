@@ -101,11 +101,11 @@ poetry run dvc status
 poetry run pytest -q
 ```
 
-## Eski YOLOv8 çıktıları
+## Model mimarisi
 
-CNN dönüşümü aktif eğitim ve değerlendirme akışından YOLOv8 bağımlılığını kaldırır. Eski YOLO veri seti ve deney çıktıları geri dönüş amacıyla workspace'te tutulabilir; yeni CNN kodu bunlara başvurmaz.
+Aktif eğitim, değerlendirme ve FastAPI tahmin akışı ResNet50 CNN modelini kullanır. Üretim modeli `models/cnn/best_model.pth` dosyasıdır; aktif projede YOLOv8 bağımlılığı bulunmaz.
 
-Bu eski dosyalar güvenli geçiş için şimdilik silinmemiştir. Aktif üretim modeli yalnızca `models/cnn/best_model.pth` dosyasıdır. YOLO dosyaları daha sonra ayrı bir arşiv branch'ine alındıktan sonra kaldırılabilir.
+Eski YOLOv8 modelleri ve raporları geriye dönük inceleme için [`archive/yolov8-legacy`](https://github.com/seherugurluu/ZeroWaste-SmartRecycle-YOLOv8-MLOps/tree/archive/yolov8-legacy) branch'inde korunur.
 
 ## Takım
 
